@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// GitHub Pages serves the site from /<repo-name>/ (decision D1: "capitallens").
+// GitHub Pages serves the site from /<repo-name>/ (repository: "CapitalLens", case-sensitive).
 // Local development is served from the root, so http://localhost:5173/ just works.
 export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/capitallens/' : '/',
+  base: command === 'build' ? '/CapitalLens/' : '/',
   plugins: [react()],
   test: {
     environment: 'node',

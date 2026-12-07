@@ -128,13 +128,13 @@ This runs 79 tests:
 
 ## Deploying to GitHub Pages
 
-1. Create a GitHub repository named `capitallens` and push this project to its `main` branch. If you use a different
+1. Create a GitHub repository named `CapitalLens` and push this project to its `main` branch. If you use a different
    name, change `base` in [`vite.config.ts`](vite.config.ts) to match.
 2. In the repository, go to **Settings → Pages** and set **Source** to **GitHub Actions**.
 3. Every push to `main` runs [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), which installs, tests,
    builds and deploys the app. Failing tests stop the deployment.
 
-The site will be at `https://<your-username>.github.io/capitallens/`. Hash routing (`#/results`) means pages can be
+The site will be at `https://<your-username>.github.io/CapitalLens/`. Hash routing (`#/results`) means pages can be
 refreshed and shared without GitHub Pages returning a 404.
 
 ## Sources
