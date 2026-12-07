@@ -31,5 +31,9 @@ export const formatBn = (x: number, dp = 2): string => signed(x, dp, dp, (a) => 
 /** £bn amount with up to 2 dp, trailing zeros trimmed: 72.5 → "£72.5bn", 70 → "£70bn". */
 export const formatAmount = (x: number): string => signed(x, 0, 2, (a) => `£${a}bn`);
 
-/** Signed whole percentage for a change: 0.362 → "+36%". */
-export const formatChangePct = (dec: number, dp = 0): string => signed(dec * 100, dp, dp, (a) => `${a}%`, true);
+/**
+ * Signed percentage for a change. With dp given: fixed decimals (0.362, 0 → "+36%").
+ * Without: up to 1 dp, trimmed (0.2 → "+20%", 0.125 → "+12.5%").
+ */
+export const formatChangePct = (dec: number, dp?: number): string =>
+  signed(dec * 100, dp ?? 0, dp ?? 1, (a) => `${a}%`, true);

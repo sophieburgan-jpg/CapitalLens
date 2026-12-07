@@ -14,6 +14,7 @@ const REF: Inputs = {
   ccyb: 0.02,
   systemicBuffer: 0,
   scenario: 0,
+  scenarioMode: 'all',
 };
 
 const run = (overrides: Partial<Inputs> = {}) => calculate({ ...REF, ...overrides });
@@ -107,7 +108,7 @@ describe('Scenario applied to all RWA', () => {
     const r = run({ scenario: 0.2 });
     expect(r.rwa).toBeCloseTo(87, 9);
     expect(r.floorBinds).toBe(true);
-    expect(r.floorUpliftAfterScenario).toBeCloseTo(3, 9);
+    expect(r.floorUplift).toBeCloseTo(3, 9);
     expect(r.cet1Ratio * 100).toBeCloseTo(11.4943, 4);
     expect(r.headroom * 100).toBeCloseTo(1.3693, 4);
     expect(r.surplusCet1).toBeCloseTo(1.19125, 6);
@@ -168,6 +169,68 @@ describe('Requirement and status', () => {
     expect(statusFromHeadroom(0.0199)).toBe('close');
     expect(statusFromHeadroom(0)).toBe('close');
     expect(statusFromHeadroom(-0.0001)).toBe('below');
+  });
+});
+
+describe('Scenario applied to modelled RWA only', () => {
+  const modelled = (scenario: number, overrides: Partial<Inputs> = {}) =>
+    run({ scenario, scenarioMode: 'modelled', ...overrides });
+
+  it('T17 – −20%: the floor absorbs the cut, so the ratio is unchanged at 13.79%', () => {
+    const r = modelled(-0.2);
+    expect(r.modelledRwaAfter).toBeCloseTo(56, 9);
+    expect(r.floorAmount).toBe(72.5);
+    expect(r.floorBinds).toBe(true);
+    expect(r.floorUplift).toBeCloseTo(16.5, 9);
+    expect(r.rwa).toBe(72.5);
+    expect(r.cet1Ratio).toBeCloseTo(run().cet1Ratio, 12);
+  });
+
+  it('T18 – +10%: modelled RWA passes the floor, which stops binding', () => {
+    const r = modelled(0.1);
+    expect(r.modelledRwaAfter).toBeCloseTo(77, 9);
+    expect(r.floorBinds).toBe(false);
+    expect(r.floorBindsWithoutScenario).toBe(true);
+    expect(r.rwa).toBeCloseTo(77, 9);
+    expect(r.cet1Ratio * 100).toBeCloseTo(12.987, 3);
+    expect(r.headroom * 100).toBeCloseTo(2.862, 3);
+    expect(r.status).toBe('above');
+  });
+
+  it('T19 – modelled RWA exactly at the floor: reached, not binding', () => {
+    const r = modelled(72.5 / 70 - 1);
+    expect(r.floorAtThreshold).toBe(true);
+    expect(r.floorBinds).toBe(false);
+    expect(r.floorUplift).toBe(0);
+  });
+
+  it('T20 – with no scenario both modes give identical results', () => {
+    const all = run();
+    const mod = modelled(0);
+    expect({ ...mod, scenarioMode: 'all' }).toEqual(all);
+  });
+
+  it('extra MODELLED RWA capacity includes the free room under a binding floor', () => {
+    const r = modelled(0);
+    // CET1 ÷ requirement = 98.77; modelled RWA 70 → £28.77bn, more than the £26.27bn total capacity
+    expect(r.modelledRwaCapacity).toBeCloseTo(28.7654, 4);
+    expect(r.rwaCapacity).toBeCloseTo(26.2654, 4);
+  });
+
+  it('extra modelled RWA capacity is null when the floor alone needs more CET1 than the bank has', () => {
+    // CET1 £7bn supports 69.1 of RWA, below the 72.5 floor
+    const r = modelled(0, { cet1: 7 });
+    expect(r.modelledRwaCapacity).toBeNull();
+    expect(r.status).toBe('below');
+  });
+});
+
+describe('Minimum requirement', () => {
+  it('flags a ratio below Pillar 1 + CET1 part of Pillar 2A', () => {
+    // minimum = 4.5% + 1.125% = 5.625%; 4 / 72.5 = 5.52%
+    expect(run({ cet1: 4 }).belowMinimum).toBe(true);
+    expect(run({ cet1: 5 }).belowMinimum).toBe(false);
+    expect(run().belowMinimum).toBe(false);
   });
 });
 

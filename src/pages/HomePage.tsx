@@ -83,6 +83,15 @@ export default function HomePage() {
             </li>
           ))}
         </ol>
+        <p className="mt-6 flex items-start gap-2 text-sm text-ink-soft">
+          <span role="img" aria-label="Tip">
+            💡
+          </span>
+          <span>
+            New to capital ratios? Switch on <strong className="text-ink">Learning mode</strong> at the top of the page to
+            see a short explanation next to every input and result.
+          </span>
+        </p>
       </section>
     </div>
   );

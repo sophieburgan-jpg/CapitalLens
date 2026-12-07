@@ -55,6 +55,7 @@ export const REFERENCE_BANK: Readonly<RawInputs> = {
   ccyb: '2',
   systemicBuffer: '0',
   scenario: '0',
+  scenarioMode: 'all',
 };
 
 /** Blank form used by Reset (decision D6). Year and scenario keep sensible values. */
@@ -69,4 +70,8 @@ export const BLANK_INPUTS: Readonly<RawInputs> = {
   ccyb: '',
   systemicBuffer: '',
   scenario: '0',
+  scenarioMode: 'all',
 };
+
+/** Slider step for the RWA scenario, in percent. */
+export const SCENARIO_STEP_PCT = 5;

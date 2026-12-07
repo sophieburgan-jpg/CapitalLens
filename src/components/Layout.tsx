@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
+import LearningToggle from './LearningToggle';
 
 const NAV = [
   { to: '/', label: 'Home', end: true },
@@ -31,6 +32,7 @@ export default function Layout() {
             </span>
             <span className="font-display text-xl font-semibold tracking-tight">CapitalLens</span>
           </NavLink>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <nav aria-label="Main">
             <ul className="flex flex-wrap gap-1 text-sm font-medium">
               {NAV.map((item) => (
@@ -50,6 +52,8 @@ export default function Layout() {
               ))}
             </ul>
           </nav>
+          <LearningToggle />
+          </div>
         </div>
       </header>
 

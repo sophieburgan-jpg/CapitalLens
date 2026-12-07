@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { readStorage, STORAGE_KEYS, writeStorage } from '../state/storage';
+import { readSession, STORAGE_KEYS, writeSession } from '../state/storage';
 
-/** Bump this when the wording changes, so every visitor sees the new version once. */
+/** Bump this when the wording changes. */
 export const DISCLAIMER_VERSION = 'v1';
 
 /**
- * Educational-use disclaimer shown on the first visit, on any page (including shared links).
+ * Educational-use disclaimer shown every time the site is opened in a new tab or window,
+ * on any page (including shared links). Acceptance is kept in sessionStorage, so it does not
+ * reappear while moving between pages in the same visit.
  * It can only be closed with "I understand" – not by Esc or clicking outside.
- * If storage is blocked it appears on every visit.
+ * If storage is blocked it appears on every page load.
  */
 export default function DisclaimerModal({ backgroundRef }: { backgroundRef: RefObject<HTMLElement> }) {
-  const [open, setOpen] = useState(() => readStorage(STORAGE_KEYS.disclaimer) !== DISCLAIMER_VERSION);
+  const [open, setOpen] = useState(() => readSession(STORAGE_KEYS.disclaimer) !== DISCLAIMER_VERSION);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function DisclaimerModal({ backgroundRef }: { backgroundRef: RefO
   if (!open) return null;
 
   const accept = () => {
-    writeStorage(STORAGE_KEYS.disclaimer, DISCLAIMER_VERSION);
+    writeSession(STORAGE_KEYS.disclaimer, DISCLAIMER_VERSION);
     setOpen(false);
   };
 

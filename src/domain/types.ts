@@ -2,6 +2,13 @@
 export type FloorYear = 2027 | 2028 | 2029 | 2030;
 
 /**
+ * What the RWA scenario changes:
+ * - 'all': modelled AND standardised RWA move together (decision D2, the default);
+ * - 'modelled': only modelled RWA moves, the output floor stays put (e.g. a model change).
+ */
+export type ScenarioMode = 'all' | 'modelled';
+
+/**
  * Validated inputs used by the calculation engine.
  * Amounts are in £bn. All rates are DECIMALS (2% → 0.02).
  */
@@ -15,8 +22,9 @@ export interface Inputs {
   pillar2a: number;
   ccyb: number;
   systemicBuffer: number;
-  /** RWA change as a decimal (−0.5 to +1), applied to all RWA (decision D2). */
+  /** RWA change as a decimal (−0.5 to +1). */
   scenario: number;
+  scenarioMode: ScenarioMode;
 }
 
 /**
@@ -34,14 +42,17 @@ export interface RawInputs {
   ccyb: string;
   systemicBuffer: string;
   scenario: string;
+  scenarioMode: ScenarioMode;
 }
 
-export type RawNumericField = Exclude<keyof RawInputs, 'year'>;
+export type RawNumericField = Exclude<keyof RawInputs, 'year' | 'scenarioMode'>;
 
 /** Validation can also flag the derived modelled RWA total. */
 export type ErrorField = RawNumericField | 'modelledRwa';
 
 export type FieldErrors = Partial<Record<ErrorField, string>>;
+/** Non-blocking notes about unusual (but allowed) inputs. */
+export type FieldWarnings = Partial<Record<ErrorField, string>>;
 
 export type Status = 'below' | 'close' | 'above';
 
@@ -57,28 +68,30 @@ export interface RequirementLayers {
 
 /** All results are UNROUNDED. Rounding happens only in the formatting layer. */
 export interface Results {
-  /** Step 1 – credit + market + operational RWA, £bn. */
+  /** Step 1 – credit + market + operational RWA before the scenario, £bn. */
   modelledRwa: number;
+  /** Step 2 – scenario change as a decimal, and what it applies to. */
+  scenario: number;
+  scenarioMode: ScenarioMode;
+  /** Step 2 – modelled and standardised RWA after the scenario, £bn. */
+  modelledRwaAfter: number;
+  standardisedRwaAfter: number;
   /** Output floor year used. */
   year: FloorYear;
-  /** Step 2 – floor percentage for the year, as a decimal (0.725). */
+  /** Step 3 – floor percentage for the year, as a decimal (0.725). */
   floorPct: number;
-  /** Step 2 – floor percentage × standardised RWA, £bn. */
+  /** Step 3 – floor percentage × standardised RWA after the scenario, £bn. */
   floorAmount: number;
-  /** Step 3 – max(modelled, floor) before the scenario, £bn. */
-  flooredRwa: number;
+  /** Step 4 – max(modelled, floor) after the scenario, £bn. The denominator of the ratio. */
+  rwa: number;
   /** True when the floor is above modelled RWA (beyond the tolerance). */
   floorBinds: boolean;
   /** True when the floor equals modelled RWA (within tolerance): it is reached but adds nothing. */
   floorAtThreshold: boolean;
-  /** RWA the floor adds before the scenario, £bn (0 if it does not bind). */
+  /** RWA the floor adds, £bn (0 if it does not bind). */
   floorUplift: number;
-  /** Step 4 – scenario change as a decimal. */
-  scenario: number;
-  /** Step 4 – RWA after the floor and the scenario, £bn. This is the denominator of the ratio. */
-  rwa: number;
-  /** RWA the floor adds after the scenario, £bn. */
-  floorUpliftAfterScenario: number;
+  /** Whether the floor would bind with no scenario – shows when a scenario changes the picture. */
+  floorBindsWithoutScenario: boolean;
   /** Step 5 – CET1 ÷ RWA, decimal. */
   cet1Ratio: number;
   /** Step 6 – CET1 requirement layers, decimals. */
@@ -91,6 +104,14 @@ export interface Results {
   rwaCapacity: number;
   /** Step 7c – rwaCapacity ÷ RWA, decimal. */
   rwaCapacityPct: number;
+  /**
+   * Extra MODELLED RWA (standardised RWA unchanged) before CET1 falls to the requirement, £bn.
+   * Includes any room below a binding floor. Null when the floor alone already needs more CET1
+   * than the bank has, so no change in modelled RWA can restore headroom.
+   */
+  modelledRwaCapacity: number | null;
   /** Step 8 – traffic-light status from unrounded headroom. */
   status: Status;
+  /** True when CET1 is below Pillar 1 + the CET1 part of Pillar 2A (the minimum, before buffers). */
+  belowMinimum: boolean;
 }

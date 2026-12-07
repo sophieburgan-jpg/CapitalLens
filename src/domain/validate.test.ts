@@ -53,7 +53,7 @@ describe('validate', () => {
       expect(v.errors.pillar2a).toBe('Enter 10% or less.');
       expect(v.errors.ccyb).toBe('Enter 2.5% or less.');
       expect(v.errors.systemicBuffer).toBe('Enter 5% or less.');
-      expect(v.errors.scenario).toBe('Enter -50% or more.');
+      expect(v.errors.scenario).toBe('Enter −50% or more.');
     }
   });
 
@@ -67,5 +67,29 @@ describe('validate', () => {
     const v = validate({ ...REFERENCE_BANK, standardisedRwa: '0' });
     expect(v.ok).toBe(false);
     if (!v.ok) expect(v.errors.standardisedRwa).toMatch(/more than 0/);
+  });
+});
+
+describe('warnings (non-blocking)', () => {
+  it('flags standardised RWA below modelled RWA but still validates', () => {
+    const v = validate({ ...REFERENCE_BANK, standardisedRwa: '60' });
+    expect(v.ok).toBe(true);
+    expect(v.warnings.standardisedRwa).toMatch(/Unusual/);
+  });
+
+  it('flags a CCyB above 2% and CET1 larger than RWA', () => {
+    const v = validate({ ...REFERENCE_BANK, ccyb: '2.5', cet1: '80' });
+    expect(v.ok).toBe(true);
+    expect(v.warnings.ccyb).toMatch(/above 2%/);
+    expect(v.warnings.cet1).toMatch(/larger than RWA/);
+  });
+
+  it('gives no warnings for the reference bank', () => {
+    expect(validate(REFERENCE_BANK).warnings).toEqual({});
+  });
+
+  it('passes the scenario mode through', () => {
+    const v = validate({ ...REFERENCE_BANK, scenarioMode: 'modelled' });
+    expect(v.ok && v.inputs.scenarioMode).toBe('modelled');
   });
 });

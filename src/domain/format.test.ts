@@ -8,7 +8,7 @@ describe('format (T16)', () => {
     expect(formatPp(10 / 72.5 - 0.10125)).toBe('3.67pp');
     expect(formatBn(2.659375)).toBe('£2.66bn');
     expect(formatBn(26.2654, 1)).toBe('£26.3bn');
-    expect(formatChangePct(0.3623)).toBe('+36%');
+    expect(formatChangePct(0.3623, 0)).toBe('+36%');
   });
 
   it('trims trailing zeros on the requirement', () => {
@@ -19,7 +19,7 @@ describe('format (T16)', () => {
   it('uses a true minus sign for negatives', () => {
     expect(formatPp(-0.0027)).toBe('−0.27pp');
     expect(formatBn(-0.276875)).toBe('−£0.28bn');
-    expect(formatChangePct(-0.027)).toBe('−3%');
+    expect(formatChangePct(-0.027, 0)).toBe('−3%');
   });
 
   it('never shows a negative zero', () => {
