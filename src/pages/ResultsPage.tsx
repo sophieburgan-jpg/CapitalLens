@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Card } from '../components/Card';
+import CopyLinkButton from '../components/CopyLinkButton';
 import FloorChart from '../components/FloorChart';
 import LayerChart from '../components/LayerChart';
 import LearnPanel from '../components/LearnPanel';
@@ -65,9 +66,12 @@ export default function ResultsPage() {
               ` · RWA scenario ${formatChangePct(r.scenario)} (${r.scenarioMode === 'all' ? 'all RWA' : 'modelled RWA only'})`}
           </p>
         </div>
-        <Link to="/calculator" className="btn-secondary">
-          Edit inputs
-        </Link>
+        <div className="flex flex-wrap items-start gap-2">
+          <CopyLinkButton />
+          <Link to="/calculator" className="btn-secondary">
+            Edit inputs
+          </Link>
+        </div>
       </header>
 
       <section aria-live="polite" className={`flex items-start gap-4 rounded-2xl border-l-4 p-5 shadow-card sm:p-6 ${BANNER[r.status]}`}>

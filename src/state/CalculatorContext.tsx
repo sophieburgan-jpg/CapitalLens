@@ -11,6 +11,7 @@ import type {
   Results,
   ScenarioMode,
 } from '../domain/types';
+import { decodeShareParams, hashQuery } from '../domain/urlState';
 import { validate } from '../domain/validate';
 import { parseStoredInputs, readStorage, STORAGE_KEYS, writeStorage } from './storage';
 
@@ -33,15 +34,42 @@ interface CalculatorState {
   /** Shows the 💡 explanation panels. */
   learningMode: boolean;
   setLearningMode: (on: boolean) => void;
+  /** Whether the app was opened from a shared link, and whether its inputs could be used. */
+  linkStatus: LinkStatus;
+  dismissLinkStatus: () => void;
 }
 
 const CalculatorContext = createContext<CalculatorState | null>(null);
 
-/** Saved inputs first, then the example bank (decision D6). */
-const initialInputs = (): RawInputs => parseStoredInputs(readStorage(STORAGE_KEYS.inputs)) ?? REFERENCE_BANK;
+/** What happened to inputs in the address the app was opened with. */
+export type LinkStatus = 'none' | 'loaded' | 'invalid';
+
+/**
+ * Inputs on first load: a shared link first, then inputs saved in this browser, then the example bank.
+ * The link's query is then removed from the address bar, so a later reload uses the saved inputs
+ * (which include any edits) rather than reapplying the link.
+ */
+function initialState(): { raw: RawInputs; link: LinkStatus } {
+  const saved = () => parseStoredInputs(readStorage(STORAGE_KEYS.inputs)) ?? REFERENCE_BANK;
+  if (typeof window === 'undefined') return { raw: REFERENCE_BANK, link: 'none' };
+  // Pure: may run twice in development (React StrictMode). The address is tidied in an effect.
+  const decoded = decodeShareParams(hashQuery(window.location.hash));
+  if (decoded.status === 'ok') return { raw: decoded.raw, link: 'loaded' };
+  return { raw: saved(), link: decoded.status };
+}
 
 export function CalculatorProvider({ children, initial }: { children: ReactNode; initial?: RawInputs }) {
-  const [raw, setRaw] = useState<RawInputs>(() => initial ?? initialInputs());
+  const [start] = useState(() => (initial ? { raw: initial, link: 'none' as LinkStatus } : initialState()));
+  const [raw, setRaw] = useState<RawInputs>(start.raw);
+  const [linkStatus, setLinkStatus] = useState<LinkStatus>(start.link);
+  const dismissLinkStatus = useCallback(() => setLinkStatus('none'), []);
+
+  // Remove a shared link's inputs from the address bar once read, so a reload uses the saved inputs.
+  useEffect(() => {
+    if (start.link === 'none') return;
+    const cleanHash = window.location.hash.split('?')[0] ?? '';
+    window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${cleanHash}`);
+  }, [start.link]);
   const [learningMode, setLearningModeState] = useState(() => readStorage(STORAGE_KEYS.learningMode) === 'on');
 
   // Persist inputs in this browser only (decision D4).
@@ -79,8 +107,10 @@ export function CalculatorProvider({ children, initial }: { children: ReactNode;
       ...derived,
       learningMode,
       setLearningMode,
+      linkStatus,
+      dismissLinkStatus,
     }),
-    [raw, setField, setYear, setScenarioMode, loadExample, reset, derived, learningMode, setLearningMode],
+    [raw, setField, setYear, setScenarioMode, loadExample, reset, derived, learningMode, setLearningMode, linkStatus, dismissLinkStatus],
   );
 
   return <CalculatorContext.Provider value={value}>{children}</CalculatorContext.Provider>;
